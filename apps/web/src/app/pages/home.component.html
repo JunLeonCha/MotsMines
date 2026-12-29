@@ -1,0 +1,119 @@
+<section class="home-hero">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="little-star">✳</span> LE PARTY GAME DES ESPRITS VIFS</div>
+    <h1>
+      LES MOTS<br />PASSENT.<br /><span>LA BOMBE</span><br /><span class="underline-word"
+        >AUSSI.</span
+      ><span class="spark" aria-hidden="true">✦</span>
+    </h1>
+    <p class="hero-description">
+      Un fragment. {{ trapCount }} pièges secrets. Une bombe.<br />Trouve le bon mot avant de perdre
+      le fil…<br />et une vie.
+    </p>
+  </div>
+  <div class="join-area">
+    <div class="sticker">ÇA VA<br />FAIRE BOUM !</div>
+    <section class="paper join-card" aria-labelledby="join-title">
+      <div class="card-heading">
+        <span class="eyebrow">01 / ENTRE DANS LA DANSE</span><span aria-hidden="true">↘</span>
+      </div>
+      <h2 id="join-title">
+        On t’appelle<br />
+        comment ?
+      </h2>
+      <p>Choisis ta tête. Invite tes potes. C’est parti.</p>
+      <form (ngSubmit)="enter()">
+        <label for="nickname">TON PSEUDO</label
+        ><input
+          id="nickname"
+          name="nickname"
+          autocomplete="nickname"
+          maxlength="20"
+          placeholder="Le roi des mots"
+          [(ngModel)]="nickname"
+          required
+          minlength="2"
+        />
+        <fieldset class="avatar-field">
+          <legend>TA TÊTE DANS L’ARÈNE</legend>
+          <div class="avatar-picker">
+            @for (avatar of avatars; track $index) {
+              <button
+                type="button"
+                [class.selected]="selectedAvatar() === $index"
+                [attr.aria-label]="'Avatar ' + ($index + 1) + ' ' + avatar"
+                [attr.aria-pressed]="selectedAvatar() === $index"
+                (click)="prefs.update({ avatar: $index })"
+              >
+                {{ avatar }}
+              </button>
+            }
+          </div>
+        </fieldset>
+        <div class="tabs">
+          <button type="button" [class.active]="!joining()" (click)="joining.set(false)">
+            Créer un salon</button
+          ><button type="button" [class.active]="joining()" (click)="joining.set(true)">
+            J’ai un code
+          </button>
+        </div>
+        @if (joining()) {
+          <label for="room-code">CODE DU SALON</label
+          ><input
+            id="room-code"
+            class="code-input"
+            name="roomCode"
+            [(ngModel)]="code"
+            placeholder="ABC123"
+            maxlength="6"
+            pattern="[A-Za-z2-9]{6}"
+            required
+            autocomplete="off"
+          />
+        }
+        @if (game.error()) {
+          <p class="error" role="alert">{{ game.error() }}</p>
+        }
+        @if (formError()) {
+          <p class="error" role="alert">{{ formError() }}</p>
+        }
+        <button class="button primary full" type="submit" [disabled]="game.busy()">
+          {{ game.busy() ? 'Connexion…' : joining() ? 'Rejoindre le salon' : 'Créer mon salon' }}
+          <span>↗</span>
+        </button>
+      </form>
+    </section>
+    <div class="under-card-note">LE VOCABULAIRE, C’EST UN SPORT DE COMBAT. ↖</div>
+  </div>
+</section>
+<section class="how-it-works" aria-labelledby="how-title">
+  <div class="section-label">
+    <h2 id="how-title">FACILE À COMPRENDRE. DUR DE RESTER CALME.</h2>
+    <span>LE MODE D’EMPLOI ↓</span>
+  </div>
+  <div class="rule-cards">
+    <article class="rule-card rule-yellow">
+      <span class="rule-number">01</span>
+      <div class="fragment-example">AN</div>
+      <h3>Un bout de mot.</h3>
+      <p>Ces lettres doivent se suivre dans ta réponse. ORANGE ? Bien joué.</p>
+    </article>
+    <article class="rule-card rule-pink">
+      <span class="rule-number">02</span>
+      <div class="trap-example">× ???</div>
+      <h3>{{ trapCount }} pièges secrets.</h3>
+      <p>
+        {{ trapCount }} mots sont minés, mais tu ne sais pas lesquels. Tu en tapes un ? Ça explose.
+      </p>
+    </article>
+    <article class="rule-card rule-green">
+      <span class="rule-number">03</span>
+      <div class="pass-example">💣 →</div>
+      <h3>Passe la patate chaude.</h3>
+      <p>
+        Un bon mot te donne du répit et fait passer la bombe. Regarde-la trembler et rougir : le
+        dernier debout gagne.
+      </p>
+    </article>
+  </div>
+</section>

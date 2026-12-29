@@ -1,0 +1,22 @@
+services:
+  game-server:
+    build:
+      context: .
+      dockerfile: apps/game-server/Dockerfile
+    environment:
+      PORT: 2567
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      MAX_ROOMS: ${MAX_ROOMS:-100}
+    restart: unless-stopped
+    init: true
+    mem_limit: 512m
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    depends_on:
+      game-server:
+        condition: service_healthy
+    restart: unless-stopped

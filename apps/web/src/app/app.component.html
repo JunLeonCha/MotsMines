@@ -1,0 +1,75 @@
+<div
+  class="app"
+  [class.reduce-motion]="prefs.value().reducedMotion"
+  [class.in-game]="game.inGame() && outlet.isActivated && outlet.activatedRouteData['gameLayout']"
+>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header wrap">
+    <a routerLink="/" class="brand" aria-label="Mots Minés, accueil"
+      ><span class="brand-bomb" aria-hidden="true"></span
+      ><span
+        >MOTS<span class="brand-accent">MINÉS</span><small>LE JEU QUI FAIT BOUM.</small></span
+      ></a
+    >
+    <div class="header-actions">
+      <span class="online-pill"><i></i> ENTRE AMIS, EN DIRECT</span
+      ><button class="icon-button" (click)="rulesDialog.showModal()" aria-label="Comment jouer">
+        ?
+      </button>
+    </div>
+  </header>
+  <main id="main" class="wrap"><router-outlet #outlet="outlet" /></main>
+  <footer class="wrap site-footer">
+    <span>DES MOTS. DES POTES. DES DÉGÂTS.</span>
+    <div class="preferences">
+      <button
+        class="text-button"
+        [attr.aria-pressed]="!prefs.value().soundEnabled"
+        (click)="prefs.update({ soundEnabled: !prefs.value().soundEnabled }); prefs.unlockSound()"
+      >
+        {{ prefs.value().soundEnabled ? '♫ Son activé' : '♫ Son coupé' }}
+      </button>
+      <label
+        ><input
+          type="checkbox"
+          [checked]="prefs.value().reducedMotion"
+          (change)="prefs.update({ reducedMotion: $any($event.target).checked })"
+        />
+        Animations réduites</label
+      >
+      <button class="text-button" (click)="prefs.reset()">Réinitialiser mes préférences</button>
+    </div>
+  </footer>
+  <dialog #rulesDialog class="paper modal" aria-labelledby="rules-title">
+    <button
+      class="icon-button close"
+      (click)="rulesDialog.close()"
+      aria-label="Fermer les règles"
+      autofocus
+    >
+      ×</button
+    ><span class="eyebrow">LE BRIEF AVANT LE BOUM</span>
+    <h2 id="rules-title">
+      Une bombe.<br />
+      Un seul chrono.
+    </h2>
+    <ol class="rules-list">
+      <li>Trouve un mot français contenant les lettres affichées, dans cet ordre et à la suite.</li>
+      <li>
+        {{ trapCount }} mots secrets sont piégés à chaque tour. Si tu en proposes un, la bombe
+        explose !
+      </li>
+      <li>
+        Le chrono reste caché : observe la bombe. Plus elle tremble et rougit vite, plus le danger
+        approche. Un bon mot te donne du répit et passe la bombe. Une explosion coûte une vie. Le
+        dernier en vie gagne !
+      </li>
+    </ol>
+    <p>
+      Exemple : <b>AN</b> peut se trouver dans <b>ORANGE</b>. Mais attention : même un mot valide
+      peut être un piège secret. La flèche avance dans le sens horaire et la syllabe change à chaque
+      tour. Accents et majuscules ne changent rien. Chaque mot proposé ne sert qu’une fois.
+    </p>
+    <button class="button primary" (click)="rulesDialog.close()">Compris, on joue ! ↗</button>
+  </dialog>
+</div>

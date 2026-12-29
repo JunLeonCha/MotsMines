@@ -1,0 +1,11 @@
+{
+  "name": "@mots-mines/game-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/copy-server-data.mjs"
+  }
+}

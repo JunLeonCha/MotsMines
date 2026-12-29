@@ -1,0 +1,11 @@
+node_modules
+dist
+.npm-cache
+.local
+.angular
+coverage
+playwright-report
+test-results
+data/generated
+package-lock.json
+README.md

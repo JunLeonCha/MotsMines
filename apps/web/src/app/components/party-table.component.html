@@ -1,0 +1,90 @@
+<div
+  class="party-table"
+  [class.table-boom]="exploding()"
+  [class.table-armed]="state().phase === 'playing'"
+  [attr.data-player-count]="seats().length"
+  [attr.data-bomb-number]="state().bomb?.number"
+>
+  <div class="table-orbit" aria-hidden="true"></div>
+  <div class="table-orbit inner-orbit" aria-hidden="true"></div>
+  <span class="table-direction" aria-hidden="true">↻</span>
+  @if (state().turn) {
+    <svg
+      class="party-pointer"
+      viewBox="0 0 1000 1000"
+      role="img"
+      [attr.aria-label]="'La flèche cible ' + targetName()"
+      [attr.data-angle]="angle()"
+      [attr.data-target]="state().turn?.playerId"
+      [style.transform]="'rotate(' + angle() + 'deg)'"
+    >
+      <path d="M500 345V252" class="pointer-stem" />
+      <path d="m477 260 23-40 23 40Z" class="pointer-head" />
+    </svg>
+  }
+  @for (player of seats(); track player.id; let index = $index) {
+    <div
+      class="party-seat"
+      [class.target-seat]="state().turn?.playerId === player.id"
+      [class.eliminated-seat]="player.lives === 0"
+      [class.hit-seat]="exploding() && state().turn?.playerId === player.id"
+      [class.my-seat]="player.id === sessionId()"
+      [style.left.%]="position(index).x"
+      [style.top.%]="position(index).y"
+      [attr.data-player-id]="player.id"
+      [attr.data-seat-index]="index"
+      [attr.data-active]="state().turn?.playerId === player.id"
+      [attr.data-eliminated]="player.lives === 0"
+      [attr.aria-label]="
+        player.nickname +
+        ', ' +
+        player.lives +
+        ' vies' +
+        (state().turn?.playerId === player.id ? ', joueur ciblé' : '')
+      "
+    >
+      <span class="seat-caption">{{
+        player.lives === 0
+          ? 'ÉLIMINÉ'
+          : state().turn?.playerId === player.id
+            ? 'LA CIBLE'
+            : player.id === sessionId()
+              ? 'TOI'
+              : !player.connected
+                ? 'HORS LIGNE'
+                : 'EN JEU'
+      }}</span>
+      <div class="seat-avatar">
+        {{ avatars[player.avatar] }}
+        @if (state().turn?.playerId === player.id && player.lives > 0) {
+          <span class="seat-bomb" aria-hidden="true">💣</span>
+        }
+      </div>
+      <b class="seat-name" [title]="player.nickname">{{ player.nickname }}</b>
+      <span class="seat-lives" [attr.aria-label]="player.lives + ' vies'"
+        ><span aria-hidden="true"
+          >{{ '♥'.repeat(player.lives)
+          }}<span class="seat-empty-lives">{{
+            '♡'.repeat(state().settings.lives - player.lives)
+          }}</span></span
+        ></span
+      >
+      <small class="seat-score">{{ player.score }} mot{{ player.score > 1 ? 's' : '' }}</small>
+    </div>
+  }
+  <div class="table-center">
+    <div class="bomb-visual" [attr.data-urgency]="motion().level" aria-hidden="true">
+      <div
+        class="table-bomb"
+        [style.--shake-duration]="motion().shakeSeconds + 's'"
+        [style.--blink-duration]="motion().blinkSeconds + 's'"
+        [style.--shake-distance]="motion().distancePx + 'px'"
+        [style.--shake-rotation]="motion().rotationDegrees + 'deg'"
+        [style.--red-opacity]="motion().redOpacity"
+      >
+        <span class="bomb-skin"></span><span class="bomb-shine"></span><span class="bomb-cap"></span
+        ><span class="bomb-fuse"></span><span class="bomb-spark"></span>
+      </div>
+    </div>
+  </div>
+</div>

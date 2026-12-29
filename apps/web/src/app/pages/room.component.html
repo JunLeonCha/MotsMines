@@ -1,0 +1,351 @@
+@if (game.state(); as s) {
+  <div class="room-toolbar">
+    <span class="eyebrow">{{
+      s.phase === 'lobby'
+        ? 'LE CALME AVANT LA TEMPÊTE'
+        : s.phase === 'finished'
+          ? 'LE VERDICT EST TOMBÉ'
+          : 'SYLLABE PIÉGÉE / EN DIRECT'
+    }}</span>
+    <div>
+      <span class="mini-code"
+        >SALON <b>{{ s.code }}</b></span
+      ><button class="text-button" (click)="leave()">Quitter ↗</button>
+    </div>
+  </div>
+  @if (game.connection() !== 'online') {
+    <div class="network-banner" role="status">
+      {{
+        game.connection() === 'reconnecting'
+          ? 'Reconnexion en cours… Le chronomètre continue.'
+          : game.error()
+      }}
+      @if (game.connection() === 'offline') {
+        <button class="text-button" (click)="leave()">Retour à l’accueil</button>
+      }
+    </div>
+  }
+  @if (s.phase === 'lobby') {
+    <section class="lobby-layout">
+      <div class="paper lobby-main">
+        <span class="eyebrow">02 / RAMEUTE LA BANDE</span>
+        <h1>TOUT LE MONDE<br /><span class="coral-text">EST LÀ ?</span></h1>
+        <p>Envoie ce code à tes amis. La bombe attend son heure.</p>
+        <div class="invite-box">
+          <span>LE CODE SECRET (ENFIN, PRESQUE)</span
+          ><strong data-testid="room-code">{{ s.code }}</strong
+          ><button class="button dark" (click)="copyInvite()">
+            {{ copied() ? 'Lien copié ✓' : 'Copier le lien d’invitation ↗' }}</button
+          ><small aria-live="polite">{{ copyMessage() }}</small>
+        </div>
+        <div class="players-heading">
+          <h2>LA BANDE</h2>
+          <span>{{ connectedCount() }} / 10 personnes</span>
+        </div>
+        <div class="lobby-players">
+          @for (p of s.players; track p.id) {
+            <div class="lobby-player">
+              <span class="avatar-chip" [class.self]="p.id === game.sessionId()">{{
+                avatars[p.avatar]
+              }}</span>
+              <div>
+                <b>{{ p.nickname }} {{ p.id === game.sessionId() ? '(toi)' : '' }}</b
+                ><small>{{
+                  p.id === s.hostId
+                    ? 'HÔTE DU SALON'
+                    : p.connected
+                      ? 'DANS LA PLACE'
+                      : 'RECONNEXION…'
+                }}</small>
+              </div>
+              <span class="ready-badge" [class.is-ready]="p.ready">{{
+                p.ready ? '✓ Prêt' : 'En attente'
+              }}</span>
+              @if (game.host() && p.id !== s.hostId) {
+                <button
+                  class="text-button kick"
+                  (click)="game.send('lobby:kick', { id: p.id })"
+                  [attr.aria-label]="'Retirer ' + p.nickname"
+                >
+                  ×
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      <aside class="paper lobby-options">
+        <span class="eyebrow">ON JOUE COMMENT ?</span>
+        <h2>
+          La recette<br />
+          du chaos.
+        </h2>
+        <div class="bomb-brief">
+          <b>Fie-toi à la bombe.</b>
+          <p>
+            Elle tremble et rougit de plus en plus quand le danger approche. Un bon mot te donne du
+            répit et passe la bombe.
+          </p>
+        </div>
+        <div class="setting">
+          <label for="lives">Vies par personne</label
+          ><select
+            id="lives"
+            [value]="s.settings.lives"
+            [disabled]="!game.host()"
+            (change)="configure('lives', $any($event.target).value)"
+          >
+            <option value="1">1 vie · aucune erreur</option>
+            <option value="2">2 vies · le classique</option>
+            <option value="3">3 vies · on s’échauffe</option>
+          </select>
+        </div>
+        <div class="mini-rules">
+          <span>💡</span>
+          <p>
+            Un mot inconnu ? Tu peux réessayer. {{ trapCount }} mots secrets sont piégés à chaque
+            tour. Tu en trouves un ? BOUM.
+          </p>
+        </div>
+        <button class="button full" [class.green]="game.me()?.ready" (click)="toggleReady()">
+          {{ game.me()?.ready ? '✓ Je suis prêt !' : 'Je suis prêt' }}
+        </button>
+        @if (game.host()) {
+          <button
+            class="button primary full start-button"
+            [disabled]="!canStart() || game.connection() !== 'online'"
+            (click)="game.send('game:start')"
+          >
+            Lancer la partie ↗
+          </button>
+        }
+        <p class="waiting-note">
+          {{
+            connectedCount() < 2
+              ? 'Il faut au moins 2 personnes pour jouer.'
+              : !canStart()
+                ? 'En attente : tout le monde doit être prêt.'
+                : game.host()
+                  ? 'Tout est prêt. À toi de lancer !'
+                  : 'L’hôte peut lancer la partie.'
+          }}
+        </p>
+      </aside>
+    </section>
+  } @else if (s.phase === 'finished') {
+    <section class="results-layout">
+      <div class="result-hero">
+        <span class="eyebrow">04 / LES MOTS ONT PARLÉ</span>
+        <div class="winner-avatar">{{ winner() ? avatars[winner()!.avatar] : '✦' }}</div>
+        <span class="winner-sticker">{{ s.winnerId ? 'DERNIER DEBOUT !' : 'FIN DE MANCHE' }}</span>
+        <h1>
+          {{ winner()?.nickname ?? 'BIEN JOUÉ !' }}<br /><span class="coral-text">{{
+            s.winnerId ? 'A LE DERNIER MOT.' : 'ON REMET ÇA ?'
+          }}</span>
+        </h1>
+        <p>
+          {{
+            s.finishReason === 'lexicon_exhausted'
+              ? 'Tous les fragments jouables sont épuisés. Aucune vie retirée.'
+              : s.finishReason === 'no_players'
+                ? 'Plus aucun joueur en lice.'
+                : 'La bombe a choisi son camp. Une revanche pour se refaire ?'
+          }}
+        </p>
+        <div class="result-stats">
+          <span
+            ><b>{{ s.acceptedCount }}</b> MOTS VALIDÉS</span
+          ><span
+            ><b>{{ duration() }}</b> DE SUSPENSE</span
+          >
+        </div>
+      </div>
+      <div class="paper leaderboard">
+        <span class="eyebrow">LE TABLEAU DES SURVIVANTS</span>
+        <h2>Respect aux mots.</h2>
+        <ol>
+          @for (p of ranking(); track p.id) {
+            <li [class.champion]="p.id === s.winnerId">
+              <span class="rank">{{ $index + 1 }}</span
+              ><span class="avatar-chip">{{ avatars[p.avatar] }}</span>
+              <div>
+                <b>{{ p.nickname }}</b
+                ><small
+                  >{{ p.score }} mot{{ p.score > 1 ? 's' : '' }} · {{ p.explosions }} explosion{{
+                    p.explosions > 1 ? 's' : ''
+                  }}</small
+                >
+              </div>
+              <span>{{ p.id === s.winnerId ? '♛' : p.ready ? '✓' : '—' }}</span>
+            </li>
+          }
+        </ol>
+        <button class="button full" [class.green]="game.me()?.ready" (click)="toggleReady()">
+          {{ game.me()?.ready ? '✓ Prêt pour la revanche' : 'Prêt pour la revanche' }}
+        </button>
+        @if (game.host()) {
+          <button
+            class="button primary full start-button"
+            [disabled]="!canStart()"
+            (click)="game.send('game:rematch')"
+          >
+            C’est reparti ! ↗
+          </button>
+        }
+        <p class="waiting-note">
+          {{ canStart() ? 'La bande est prête !' : 'Tout le monde doit confirmer pour rejouer.' }}
+        </p>
+        <button class="text-button full" (click)="leave()">Retour à l’accueil</button>
+      </div>
+    </section>
+  } @else {
+    <section class="party-arena" aria-label="Arène multijoueur">
+      <div class="party-heading">
+        <div>
+          <span class="eyebrow"
+            >↻ SENS HORAIRE · BOMBE {{ s.bomb?.number ?? 1 }} ·
+            {{ s.turn ? 'TOUR ' + s.turn.id.toString().padStart(2, '0') : 'DÉPART IMMINENT' }}</span
+          >
+          <h1>
+            {{
+              s.phase === 'countdown'
+                ? 'LA BOMBE VOUS ATTEND.'
+                : isMyTurn()
+                  ? 'NE GARDE PAS LA BOMBE !'
+                  : 'À ' + activePlayer()?.nickname + ' DE JOUER'
+            }}
+          </h1>
+        </div>
+        <span class="party-online"><i></i>{{ connectedCount() }} EN LIGNE</span>
+      </div>
+      <div class="party-layout">
+        <div class="party-table-stage">
+          <mm-party-table
+            [state]="s"
+            [sessionId]="game.sessionId()"
+            [remainingMs]="remainingMs()"
+          />
+        </div>
+        <aside class="paper party-controls" [class.your-turn]="isMyTurn() && s.phase === 'playing'">
+          <div class="turn-heading">
+            <div class="turn-intro">
+              <span class="eyebrow">{{
+                s.phase === 'countdown'
+                  ? 'ON SE CONCENTRE…'
+                  : isMyTurn()
+                    ? 'C’EST TON TOUR'
+                    : 'GARDE UN ŒIL SUR LA FLÈCHE'
+              }}</span>
+              <h2>
+                {{
+                  s.phase === 'countdown'
+                    ? 'Un mot. Et ça repart.'
+                    : isMyTurn()
+                      ? 'À toi de désamorcer.'
+                      : 'La bombe circule.'
+                }}
+              </h2>
+            </div>
+            @if (s.phase === 'playing') {
+              <p
+                class="bomb-status"
+                [class.status-danger]="
+                  tension().level === 'danger' || tension().level === 'critical'
+                "
+                role="status"
+              >
+                {{ tension().label }}
+              </p>
+            }
+          </div>
+          @if (s.turn) {
+            <p class="party-prompt">
+              Ton mot doit contenir
+              <strong data-testid="fragment">{{ s.turn.fragment.toUpperCase() }}</strong>
+            </p>
+          }
+          <div class="party-submission">
+            @if (s.phase === 'resolving') {
+              <div
+                class="turn-feedback"
+                [class.explosion]="s.latestResult?.outcome !== 'accepted'"
+                role="status"
+              >
+                {{ resultMessage() }}
+              </div>
+            } @else if (s.phase === 'countdown') {
+              <p class="spectator-note">
+                Tout le monde est dans la même arène. La flèche va désigner le premier joueur.
+              </p>
+            } @else if (isMyTurn() && !game.me()?.spectator) {
+              <form (ngSubmit)="submit()" class="word-form">
+                <label class="sr-only" for="word">Ton mot</label
+                ><input
+                  #wordInput
+                  id="word"
+                  name="word"
+                  [(ngModel)]="word"
+                  maxlength="128"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                  placeholder="Un mot, vite…"
+                  [disabled]="game.connection() !== 'online'"
+                /><button
+                  class="button primary"
+                  type="submit"
+                  [disabled]="!word.trim() || game.connection() !== 'online'"
+                  aria-label="Envoyer le mot"
+                >
+                  ↗
+                </button>
+              </form>
+              <p class="input-hint">ENTRÉE POUR PASSER LA BOMBE</p>
+            } @else {
+              <p class="spectator-note">
+                {{
+                  game.me()?.spectator
+                    ? 'Tu es spectateur. Le dernier en vie remporte la partie.'
+                    : activePlayer()?.nickname + ' cherche un mot. Prépare le tien !'
+                }}
+              </p>
+            }
+          </div>
+          <div class="secret-info">
+            <div class="secret-warning">
+              <span class="secret-count">{{ trapCount }}</span>
+              <div><b>MOTS PIÉGÉS</b><small>Invisibles. Imprévisibles.</small></div>
+              <span aria-hidden="true">✳</span>
+            </div>
+            <div class="secret-markers" aria-hidden="true">
+              @for (index of trapMarkers; track index) {
+                <span>?</span>
+              }
+            </div>
+          </div>
+          <ul class="party-rules">
+            <li>Un bon mot ? Un peu de répit et la flèche avance.</li>
+            <li>Un piège ou trop tard ? BOUM.</li>
+            <li>Nouvelle syllabe à chaque tour.</li>
+            <li>Aucun mot déjà proposé ne revient.</li>
+          </ul>
+          @if (s.latestResult?.outcome === 'accepted') {
+            <div class="last-word">
+              <span>DERNIER MOT VALIDÉ</span
+              ><b>{{ s.latestResult?.word?.toUpperCase() }} <span>✓</span></b>
+            </div>
+          }
+        </aside>
+      </div>
+    </section>
+  }
+  @if (game.error() && game.connection() === 'online') {
+    <p class="error game-error" role="alert">{{ game.error() }}</p>
+  }
+} @else {
+  <section class="loading paper">
+    <span class="brand-bomb"></span>
+    <h1>{{ game.busy() ? 'ON RETROUVE LA BANDE…' : 'OUVERTURE DU SALON…' }}</h1>
+  </section>
+}

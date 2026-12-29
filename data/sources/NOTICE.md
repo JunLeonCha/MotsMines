@@ -1,0 +1,11 @@
+# Provenance et politique du lexique
+
+Le fichier `data/generated/lexicon-v1.json` est dérivé du dictionnaire français classique Grammalecte **7.5**, distribué par **dictionary-fr 3.0.0**. Auteur principal : **Olivier R.** et les contributeurs cités dans [GRAMMALECTE-LICENSE.txt](GRAMMALECTE-LICENSE.txt). Source : [Grammalecte](https://grammalecte.net/), [paquet source dictionary-fr](https://github.com/wooorm/dictionaries/tree/main/dictionaries/fr).
+
+Les **données du dictionnaire et leur dérivé lexical restent sous [MPL-2.0](MPL-2.0.txt)**. Le code du paquet dictionary-fr est sous MIT. Le code de compilation de ce projet n'altère pas les licences des données. La notice originale est copiée sans modification pendant la génération. Pour obtenir exactement les fichiers sources `.dic` et `.aff`, exécuter `npm ci` puis consulter `node_modules/dictionary-fr/`. Les checksums des deux fichiers sont dans `data/generated/manifest.json`.
+
+Le pipeline `scripts/build-lexicon.ts`, les listes `common.txt`, `exclusions.txt` et `additions.txt`, ainsi que le lockfile permettent de reproduire le dérivé avec `npm run lexicon:build`. Le manifeste ne contient pas de date variable : une reconstruction identique produit le même SHA-256.
+
+Politique : entrées minuscules pour exclure les noms propres repérables par la casse ; expansion des suffixes déclarés dans le fichier d'affixes (y compris leurs continuations), chaque forme vérifiée par nspell 2.1.5 ; normalisation des accents et ligatures ; longueur canonique de 3 à 28 lettres ; refus des apostrophes, tirets et espaces ; liste d'exclusion configurable. Les noms propres en minuscules et tous les termes problématiques ne peuvent pas être détectés automatiquement : la curation reste perfectible. Les pièges sont tirés exclusivement dans `common.txt`, et non estimés à partir d'une fréquence absente de cette source.
+
+Seules les formes présentes dans le fichier compilé sont acceptées, y compris les pluriels et conjugaisons. Les préfixes apostrophés sont volontairement exclus. Le lexique peut manquer des formes françaises légitimes : ajouter une correction vérifiée et un test, puis reconstruire et redémarrer entre deux parties. Une partie active ne change jamais de lexique. Lexique.org et wordfreq ne sont pas embarqués dans cette version.

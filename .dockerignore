@@ -1,0 +1,12 @@
+node_modules
+.npm-cache
+.local
+.git
+.env
+dist
+coverage
+test-results
+playwright-report
+.angular
+docs/screenshots
+*.log
